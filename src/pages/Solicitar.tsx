@@ -229,7 +229,7 @@ export default function Solicitar({ reservas, espacioId, onCambiarEspacio, onCre
             <div className="p-5">
               <div className="text-sm font-bold text-lasalle-navy">{esp.nombre}</div>
               <p className="mt-0.5 text-xs text-slate-500">
-                {esp.tipo === 'auditorio' ? 'Las butacas en azul representan tu aforo estimado.' : 'Las personas representan tu aforo estimado.'}
+                {esp.tipo === 'auditorio' ? 'Los asientos marcados en azul representan tu aforo estimado.' : 'Las personas representan tu aforo estimado.'}
               </p>
               <div className="mt-4">
                 <Barra valor={aforoReal} max={esp.capacidad} etiqueta="Aforo" />

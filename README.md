@@ -42,9 +42,9 @@ Los modelos se generan por código con React Three Fiber, sin archivos `.glb`.
 
 | Espacio | Capacidad | Modelo |
 |---|---|---|
-| Auditorio Hno. Ludolfo Ojeda y Ojeda | 70 | 7 filas × 10 butacas en graderías rectas con pasillo central, escenario, atril y pantalla |
-| Auditorio Hno. Benito Campos del Río | 100 | 10 filas × 10 butacas en graderías curvas (abanico), escenario grande, mesa de honor, atril y pantalla |
-| Área Verde | 300 (referencial) | Césped, caminos, tarima con pantalla, 8 stands de feria, bancas, faroles, árboles y asistentes según el aforo |
+| Auditorio Hno. Ludolfo Ojeda y Ojeda | 70 | Sala larga en gradería: filas de 5 butacas rojas tipo cine (5 filas abajo y 9 arriba), descanso con la puerta entre ambos bloques, pasillos laterales, mesa del jurado, atril y pantalla abajo y ventana de proyección arriba |
+| Auditorio Hno. Benito Campos del Río | 100 | Sala plana: 10 filas de 2 bloques de 5 sillas negras, pilares junto a las sillas que separan el pasillo, ventanas con cortinas rojas, puerta en la esquina del fondo y escenario elevado en una abertura de la pared, con las cortinas abiertas |
+| Área Verde | 300 (referencial) | Patio rectangular: edificio de aulas con escalera en Y invertida (dos subidas laterales que se unen en un tramo al segundo piso, con 2 máquinas expendedoras debajo), 12 toldos a los costados, glorieta al fondo y comedor de techos escalonados en la esquina, pasillo con faroles, maceteros y bancas columpio detrás de los árboles, edificio de balcones de vidrio a la derecha y asistentes según el aforo |
 
 > La capacidad del Área Verde no figura en las bases; 300 es un valor de referencia que se debe confirmar con la universidad.
 
@@ -154,4 +154,4 @@ src/
 | Login | Google con el correo institucional `@ulasalle.edu.pe` y roles (alumno, docente, administrativo, administrador) |
 | Notificaciones | Correos al enviar, aprobar o rechazar, y recordatorio 24 h antes |
 | Extras | Código QR de acceso por reserva, reportes de uso, vista de calendario mensual (FullCalendar) |
-| Despliegue | Docker / docker-compose en un servidor de la universidad |
+| Despliegue | Docker o dominio |

@@ -1,4 +1,5 @@
-import { CalendarDays, CalendarPlus, ChevronDown, Home, ShieldCheck, Star, X } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ChevronDown, Home, ShieldCheck, X } from 'lucide-react';
+import estrella from '../assets/iso-logoestrella.svg';
 import type { Pagina } from '../types';
 
 const ITEMS: { id: Pagina; texto: string; icono: typeof Home }[] = [
@@ -19,7 +20,7 @@ function Contenido({ pagina, onNavegar }: Pick<Props, 'pagina' | 'onNavegar'>) {
   return (
     <nav className="p-2">
       <div className="mb-1 flex items-center gap-3 rounded-lg bg-lasalle-sky px-3 py-2.5 text-sm font-medium text-lasalle-blue">
-        <Star className="h-5 w-5 text-lasalle-navy" fill="currentColor" />
+        <img src={estrella} alt="" className="h-5 w-5" draggable={false} />
         Espacios
         <ChevronDown className="ml-auto h-4 w-4" />
       </div>
