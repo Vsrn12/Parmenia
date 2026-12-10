@@ -2,7 +2,7 @@ import { Building2, Trees } from 'lucide-react';
 import { ESPACIOS } from '../data';
 import { aMinutos, hoyISO } from '../lib/fechas';
 import { REGLAS } from '../lib/reglas';
-import type { EspacioId, Reserva } from '../types';
+import type { Borrador, EspacioId, Reserva } from '../types';
 
 const INI = REGLAS.aperturaMin;
 const FIN = REGLAS.cierreMin;
@@ -14,9 +14,11 @@ interface Props {
   reservas: Reserva[];
   fecha: string;
   onElegirEspacio?: (id: EspacioId) => void;
+  /** Solicitudes que otras personas están llenando ahora mismo */
+  borradores?: Borrador[];
 }
 
-export default function Timeline({ reservas, fecha, onElegirEspacio }: Props) {
+export default function Timeline({ reservas, fecha, onElegirEspacio, borradores = [] }: Props) {
   const ahora = new Date();
   const minAhora = ahora.getHours() * 60 + ahora.getMinutes();
   const mostrarAhora = fecha === hoyISO() && minAhora >= INI && minAhora <= FIN;
@@ -35,7 +37,7 @@ export default function Timeline({ reservas, fecha, onElegirEspacio }: Props) {
 
         <div className="space-y-3">
           {ESPACIOS.map((e) => {
-            const delDia = reservas.filter((r) => r.espacioId === e.id && r.fecha === fecha && r.estado !== 'rechazada');
+            const delDia = reservas.filter((r) => r.espacioId === e.id && r.fecha === fecha && (r.estado === 'aprobada' || r.estado === 'pendiente'));
             const Icono = e.tipo === 'exterior' ? Trees : Building2;
             return (
               <div key={e.id} className="flex items-stretch">
@@ -68,7 +70,7 @@ export default function Timeline({ reservas, fecha, onElegirEspacio }: Props) {
                         className={`absolute top-1.5 bottom-1.5 overflow-hidden rounded-lg px-2 py-1 text-[11px] leading-tight shadow-sm transition hover:z-10 hover:scale-[1.02] ${
                           aprobada
                             ? 'bg-lasalle-blue text-white'
-                            : 'border border-dashed border-rosa-text/60 bg-rosa-bg/80 text-rosa-text'
+                            : 'border border-dashed border-amarillo-text/60 bg-amarillo-bg/80 text-amarillo-text'
                         }`}
                         style={{ left: `${izq}%`, width: `${ancho}%` }}
                       >
@@ -79,6 +81,21 @@ export default function Timeline({ reservas, fecha, onElegirEspacio }: Props) {
                       </div>
                     );
                   })}
+                  {borradores
+                    .filter((b) => b.espacioId === e.id && b.fecha === fecha)
+                    .map((b) => {
+                      const izq = pos(Math.max(INI, aMinutos(b.inicio)));
+                      const ancho = pos(Math.min(FIN, aMinutos(b.fin))) - izq;
+                      if (ancho <= 0) return null;
+                      return (
+                        <div
+                          key={b.socketId}
+                          title={`${b.nombre} está llenando una solicitud para ${b.inicio}–${b.fin}`}
+                          className="absolute bottom-0 z-10 h-1.5 animate-pulse rounded-full bg-amber-400"
+                          style={{ left: `${izq}%`, width: `${ancho}%` }}
+                        />
+                      );
+                    })}
                   {mostrarAhora && (
                     <div className="absolute -top-1 -bottom-1 z-20 w-0.5 bg-rosa-text" style={{ left: `${pos(minAhora)}%` }}>
                       <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-rosa-text" />
@@ -95,7 +112,10 @@ export default function Timeline({ reservas, fecha, onElegirEspacio }: Props) {
             <span className="h-3 w-3 rounded bg-lasalle-blue" /> Aprobada
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded border border-dashed border-rosa-text bg-rosa-bg" /> Pendiente de aprobación
+            <span className="h-3 w-3 rounded border border-dashed border-amarillo-text bg-amarillo-bg" /> Pendiente de aprobación
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-1.5 w-3 rounded-full bg-amber-400" /> Alguien lo está solicitando ahora
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-3 w-0.5 bg-rosa-text" /> Hora actual

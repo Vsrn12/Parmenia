@@ -1,33 +1,56 @@
 import { AlertTriangle, Check, ClipboardList, Gauge, X } from 'lucide-react';
+import { useState } from 'react';
 import { Encabezado, Pastilla, TituloSeccion } from '../components/ui';
 import { ESPACIOS, espacioPorId } from '../data';
 import { aMinutos, fechaCorta, hoyISO } from '../lib/fechas';
 import { REGLAS, cruces, porHora } from '../lib/reglas';
-import type { EstadoReserva, Reserva } from '../types';
+import type { Reserva } from '../types';
 
 interface Props {
   reservas: Reserva[];
-  onDecidir: (id: string, estado: EstadoReserva) => void;
+  onDecidir: (id: string, accion: 'aprobar' | 'rechazar', motivo?: string) => Promise<void>;
 }
 
 export default function Admin({ reservas, onDecidir }: Props) {
   const hoy = hoyISO();
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [rechazando, setRechazando] = useState<string | null>(null);
+  const [motivo, setMotivo] = useState('');
+
   const pendientes = reservas.filter((r) => r.estado === 'pendiente').sort(porHora);
   const aprobadasHoy = reservas.filter((r) => r.estado === 'aprobada' && r.fecha === hoy);
   const horasDisp = ((REGLAS.cierreMin - REGLAS.aperturaMin) / 60) * ESPACIOS.length;
   const horasUsadas = aprobadasHoy.reduce((s, r) => s + (aMinutos(r.fin) - aMinutos(r.inicio)) / 60, 0);
   const ocupacion = Math.round((horasUsadas / horasDisp) * 100);
-  const historial = reservas.filter((r) => r.estado !== 'pendiente').sort(porHora).slice(-6).reverse();
+  const historial = reservas
+    .filter((r) => r.estado !== 'pendiente')
+    .sort(porHora)
+    .slice(-8)
+    .reverse();
+
+  const decidir = async (id: string, accion: 'aprobar' | 'rechazar', m?: string) => {
+    setOcupado(id);
+    try {
+      await onDecidir(id, accion, m);
+      setRechazando(null);
+      setMotivo('');
+    } finally {
+      setOcupado(null);
+    }
+  };
 
   const kpis = [
-    { titulo: 'Solicitudes pendientes', valor: pendientes.length, icono: ClipboardList, color: 'bg-rosa-bg text-rosa-text' },
+    { titulo: 'Solicitudes pendientes', valor: pendientes.length, icono: ClipboardList, color: 'bg-amarillo-bg text-amarillo-text' },
     { titulo: 'Eventos aprobados hoy', valor: aprobadasHoy.length, icono: Check, color: 'bg-verde-bg text-verde-text' },
     { titulo: 'Ocupación de hoy', valor: `${ocupacion}%`, icono: Gauge, color: 'bg-celeste-bg text-lasalle-navy' },
   ];
 
   return (
     <div className="animar-entrada">
-      <Encabezado titulo="Panel del administrador" subtitulo="Aprueba o rechaza solicitudes. El sistema bloquea las que generan cruces." />
+      <Encabezado
+        titulo="Panel del administrador"
+        subtitulo="Aprueba o rechaza solicitudes. El solicitante recibe la respuesta por correo; si se aprueba, con el QR de asistencia."
+      />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {kpis.map(({ titulo, valor, icono: Icono, color }) => (
@@ -52,14 +75,17 @@ export default function Admin({ reservas, onDecidir }: Props) {
             const { conAprobadas, conPendientes } = cruces(r, reservas);
             const bloqueada = conAprobadas.length > 0;
             const esp = espacioPorId(r.espacioId);
+            const enProceso = ocupado === r.id;
             return (
               <div key={r.id} className="card flex flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-xs font-medium uppercase tracking-wide text-lasalle-blue">{esp.corto}</div>
+                    <div className="text-xs font-medium uppercase tracking-wide text-lasalle-blue">
+                      {esp.corto} · {r.codigo}
+                    </div>
                     <div className="mt-0.5 truncate text-base font-bold text-lasalle-navy">{r.titulo}</div>
-                    <div className="text-xs text-slate-500">
-                      {r.solicitante} · {r.rol}
+                    <div className="truncate text-xs text-slate-500">
+                      {r.solicitante} · {r.rol} · {r.solicitanteEmail}
                     </div>
                   </div>
                   <Pastilla estado={r.estado} />
@@ -90,7 +116,7 @@ export default function Admin({ reservas, onDecidir }: Props) {
                 {bloqueada && (
                   <div className="mt-3 flex gap-2 rounded-lg bg-rosa-bg/50 p-3 text-xs text-rosa-text">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
-                    Cruce con “{conAprobadas[0].titulo}” ya aprobada. No se puede aprobar.
+                    Cruce con «{conAprobadas[0].titulo}» ya aprobada. No se puede aprobar.
                   </div>
                 )}
                 {!bloqueada && conPendientes.length > 0 && (
@@ -100,17 +126,45 @@ export default function Admin({ reservas, onDecidir }: Props) {
                   </div>
                 )}
 
-                <div className="mt-auto flex gap-2 pt-4">
-                  <button className="btn-primary flex-1" disabled={bloqueada} onClick={() => onDecidir(r.id, 'aprobada')}>
-                    <Check className="h-4 w-4" /> Aprobar
-                  </button>
-                  <button
-                    className="btn flex-1 border border-rosa-bg bg-white text-rosa-text hover:bg-rosa-bg/30"
-                    onClick={() => onDecidir(r.id, 'rechazada')}
-                  >
-                    <X className="h-4 w-4" /> Rechazar
-                  </button>
-                </div>
+                {rechazando === r.id ? (
+                  <div className="mt-auto space-y-2 pt-4">
+                    <textarea
+                      className="input min-h-[72px]"
+                      placeholder="Motivo del rechazo (se envía al solicitante, opcional)"
+                      value={motivo}
+                      onChange={(e) => setMotivo(e.target.value)}
+                      autoFocus
+                    />
+                    <div className="flex gap-2">
+                      <button className="btn-ghost flex-1" onClick={() => setRechazando(null)} disabled={enProceso}>
+                        Volver
+                      </button>
+                      <button
+                        className="btn flex-1 bg-rosa-text text-white hover:bg-[#962f25]"
+                        disabled={enProceso}
+                        onClick={() => decidir(r.id, 'rechazar', motivo)}
+                      >
+                        <X className="h-4 w-4" /> {enProceso ? 'Enviando…' : 'Confirmar rechazo'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-auto flex gap-2 pt-4">
+                    <button className="btn-primary flex-1" disabled={bloqueada || enProceso} onClick={() => decidir(r.id, 'aprobar')}>
+                      <Check className="h-4 w-4" /> {enProceso ? 'Aprobando…' : 'Aprobar'}
+                    </button>
+                    <button
+                      className="btn flex-1 border border-rosa-bg bg-white text-rosa-text hover:bg-rosa-bg/30"
+                      disabled={enProceso}
+                      onClick={() => {
+                        setRechazando(r.id);
+                        setMotivo(bloqueada ? `El horario se cruza con «${conAprobadas[0].titulo}».` : '');
+                      }}
+                    >
+                      <X className="h-4 w-4" /> Rechazar
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -119,6 +173,7 @@ export default function Admin({ reservas, onDecidir }: Props) {
 
       <TituloSeccion>Historial reciente</TituloSeccion>
       <div className="card divide-y divide-lasalle-line">
+        {historial.length === 0 && <div className="px-5 py-6 text-center text-sm text-slate-400">Todavía no hay decisiones.</div>}
         {historial.map((r) => (
           <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm">
             <span className="w-16 text-xs text-slate-500">{fechaCorta(r.fecha)}</span>

@@ -1,23 +1,29 @@
 import { AlertTriangle, Building2, CheckCircle2, Info, Send, Trees } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Visor3D from '../components/Visor3D';
 import { Barra, Encabezado } from '../components/ui';
-import { ESPACIOS, TIPOS_EVENTO, espacioPorId, nuevoId } from '../data';
+import { ESPACIOS, TIPOS_EVENTO, espacioPorId } from '../data';
 import { hoyISO, sumarDias } from '../lib/fechas';
-import { cruces, validar } from '../lib/reglas';
-import type { EspacioId, Reserva, Rol } from '../types';
+import { cruces, seCruzan, validar } from '../lib/reglas';
+import type { Borrador, EspacioId, NuevaReserva, Reserva, Rol } from '../types';
 
 interface Props {
   reservas: Reserva[];
   espacioId: EspacioId;
+  /** Equipamiento que se puede pedir en el espacio elegido */
+  equipamiento: string[];
+  rolInicial?: Rol;
+  /** Solicitudes que otras personas llenan en este momento (WebSocket) */
+  borradores?: Borrador[];
+  onBorrador?: (b: Pick<Borrador, 'espacioId' | 'fecha' | 'inicio' | 'fin'> | null) => void;
   onCambiarEspacio: (id: EspacioId) => void;
-  onCrear: (r: Reserva) => void;
+  onCrear: (r: NuevaReserva) => Promise<void>;
 }
 
-export default function Solicitar({ reservas, espacioId, onCambiarEspacio, onCrear }: Props) {
+export default function Solicitar({ reservas, espacioId, equipamiento, rolInicial = 'Alumno', borradores = [], onBorrador, onCambiarEspacio, onCrear }: Props) {
   const esp = espacioPorId(espacioId);
   const [titulo, setTitulo] = useState('');
-  const [rol, setRol] = useState<Rol>('Alumno');
+  const [rol, setRol] = useState<Rol>(rolInicial);
   const [fecha, setFecha] = useState(sumarDias(hoyISO(), 2));
   const [inicio, setInicio] = useState('10:00');
   const [fin, setFin] = useState('12:00');
@@ -25,6 +31,8 @@ export default function Solicitar({ reservas, espacioId, onCambiarEspacio, onCre
   const [tipo, setTipo] = useState(TIPOS_EVENTO[0]);
   const [equipos, setEquipos] = useState<string[]>([]);
   const [intento, setIntento] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
   const aforoReal = Math.min(aforo, esp.capacidad);
   const borrador = { espacioId, titulo, fecha, inicio, fin, aforo };
@@ -34,29 +42,42 @@ export default function Solicitar({ reservas, espacioId, onCambiarEspacio, onCre
     [fecha, inicio, fin, espacioId, reservas], // eslint-disable-line
   );
 
+  // Comparte en tiempo real qué horario estoy llenando (sin datos personales del evento)
+  useEffect(() => {
+    if (!onBorrador) return;
+    const t = window.setTimeout(() => onBorrador(fecha && inicio && fin ? { espacioId, fecha, inicio, fin } : null), 400);
+    return () => window.clearTimeout(t);
+  }, [espacioId, fecha, inicio, fin, onBorrador]);
+  useEffect(() => () => onBorrador?.(null), [onBorrador]);
+
+  const compitiendo = useMemo(
+    () =>
+      fin > inicio
+        ? borradores.filter((b) =>
+            seCruzan({ espacioId, fecha, inicio, fin }, { ...b, id: b.socketId, estado: 'pendiente' } as unknown as Reserva),
+          )
+        : [],
+    [borradores, espacioId, fecha, inicio, fin],
+  );
+
   const cambiarEspacio = (id: EspacioId) => {
     onCambiarEspacio(id);
     setEquipos([]);
   };
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault();
     setIntento(true);
+    setErrorServidor(null);
     if (errores.length) return;
-    onCrear({
-      id: nuevoId(),
-      espacioId,
-      titulo: titulo.trim(),
-      solicitante: 'Piero Adrian Delgado Chipana',
-      rol,
-      fecha,
-      inicio,
-      fin,
-      aforo,
-      tipo,
-      equipamiento: equipos,
-      estado: 'pendiente',
-    });
+    setEnviando(true);
+    try {
+      await onCrear({ espacioId, titulo: titulo.trim(), rol, fecha, inicio, fin, aforo, tipo, equipamiento: equipos });
+    } catch (err) {
+      setErrorServidor((err as Error).message);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -160,6 +181,17 @@ export default function Solicitar({ reservas, espacioId, onCambiarEspacio, onCre
             )
           )}
 
+          {compitiendo.length > 0 && (
+            <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              <span className="mt-1 h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-amber-400" />
+              <div>
+                <b>En este momento {compitiendo.length === 1 ? 'otra persona está' : `${compitiendo.length} personas están`} llenando una solicitud</b>{' '}
+                para un horario que se cruza con el tuyo ({compitiendo.map((b) => `${b.nombre} ${b.inicio}–${b.fin}`).join(', ')}). Puedes enviar
+                la tuya igual: cada solicitud se registra por separado y la autoridad decide.
+              </div>
+            </div>
+          )}
+
           {/* Aforo */}
           <div>
             <label className="label" htmlFor="aforo">Aforo estimado</label>
@@ -187,7 +219,8 @@ export default function Solicitar({ reservas, espacioId, onCambiarEspacio, onCre
           <div>
             <span className="label">Equipamiento requerido</span>
             <div className="flex flex-wrap gap-2">
-              {esp.equipamiento.map((eq) => {
+              {equipamiento.length === 0 && <span className="text-xs text-slate-400">Este espacio no tiene equipamiento registrado.</span>}
+              {equipamiento.map((eq) => {
                 const sel = equipos.includes(eq);
                 return (
                   <button
@@ -214,10 +247,17 @@ export default function Solicitar({ reservas, espacioId, onCambiarEspacio, onCre
             </ul>
           )}
 
+          {errorServidor && (
+            <div className="flex gap-3 rounded-xl bg-rosa-bg/50 p-4 text-sm text-rosa-text">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              <div>{errorServidor}</div>
+            </div>
+          )}
+
           <div className="flex flex-col-reverse gap-3 border-t border-lasalle-line pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-500">Reglas: 24 h de anticipación · 07:00–22:00 · máx. 8 h por solicitud.</p>
-            <button type="submit" className="btn-primary">
-              <Send className="h-4 w-4" /> Enviar solicitud
+            <button type="submit" className="btn-primary" disabled={enviando}>
+              <Send className="h-4 w-4" /> {enviando ? 'Enviando…' : 'Enviar solicitud'}
             </button>
           </div>
         </form>

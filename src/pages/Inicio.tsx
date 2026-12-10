@@ -5,22 +5,23 @@ import { Encabezado, Pastilla, PastillaLibre, TituloSeccion } from '../component
 import { ESPACIOS, espacioPorId } from '../data';
 import { fechaLarga, hoyISO } from '../lib/fechas';
 import { ocupadoAhora, porHora } from '../lib/reglas';
-import type { EspacioId, Reserva } from '../types';
+import type { Borrador, EspacioId, Reserva } from '../types';
 
 interface Props {
   reservas: Reserva[];
+  borradores: Borrador[];
   espacioSel: EspacioId;
   onElegir: (id: EspacioId) => void;
   onSolicitar: (id: EspacioId) => void;
   onVerDisponibilidad: () => void;
 }
 
-export default function Inicio({ reservas, espacioSel, onElegir, onSolicitar, onVerDisponibilidad }: Props) {
+export default function Inicio({ reservas, borradores, espacioSel, onElegir, onSolicitar, onVerDisponibilidad }: Props) {
   const hoy = hoyISO();
   const esp = espacioPorId(espacioSel);
   const actual = ocupadoAhora(esp.id, reservas);
   const deHoy = reservas
-    .filter((r) => r.espacioId === esp.id && r.fecha === hoy && r.estado !== 'rechazada')
+    .filter((r) => r.espacioId === esp.id && r.fecha === hoy && (r.estado === 'aprobada' || r.estado === 'pendiente'))
     .sort(porHora);
 
   return (
@@ -137,7 +138,7 @@ export default function Inicio({ reservas, espacioSel, onElegir, onSolicitar, on
       >
         Disponibilidad de hoy
       </TituloSeccion>
-      <Timeline reservas={reservas} fecha={hoy} onElegirEspacio={onElegir} />
+      <Timeline reservas={reservas} borradores={borradores} fecha={hoy} onElegirEspacio={onElegir} />
     </div>
   );
 }

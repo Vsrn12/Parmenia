@@ -10,7 +10,6 @@ export const ESPACIOS: Espacio[] = [
     tipo: 'auditorio',
     descripcion: 'Auditorio de formato medio, ideal para charlas, ponencias y talleres.',
     usos: ['Charlas', 'Ponencias', 'Talleres'],
-    equipamiento: ['Proyector', 'Sistema de sonido', 'Micrófono'],
   },
   {
     id: 'benito',
@@ -20,7 +19,6 @@ export const ESPACIOS: Espacio[] = [
     tipo: 'auditorio',
     descripcion: 'El auditorio principal: conferencias, ceremonias, hackatones y eventos mayores.',
     usos: ['Conferencias', 'Ceremonias', 'Hackatones', 'Eventos mayores'],
-    equipamiento: ['Proyector', 'Sistema de sonido', 'Micrófonos (2)', 'Iluminación escénica', 'Transmisión en vivo'],
   },
   {
     id: 'area-verde',
@@ -30,7 +28,6 @@ export const ESPACIOS: Espacio[] = [
     tipo: 'exterior',
     descripcion: 'Espacio abierto para ferias, activaciones y eventos estudiantiles.',
     usos: ['Ferias', 'Activaciones', 'Eventos estudiantiles'],
-    equipamiento: ['Toldos', 'Mesas', 'Sillas', 'Punto eléctrico', 'Sonido portátil'],
   },
 ];
 

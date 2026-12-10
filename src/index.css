@@ -48,3 +48,24 @@ body {
 .animar-entrada {
   animation: subir 0.35s ease-out both;
 }
+
+/* Impresión del reporte individual de una solicitud */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #reporte-imprimible,
+  #reporte-imprimible * {
+    visibility: visible;
+  }
+  #reporte-imprimible {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .no-imprimir {
+    display: none !important;
+  }
+}

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { AlertTriangle, HelpCircle } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
 import type { EstadoReserva } from '../types';
 
 export function TituloSeccion({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
@@ -25,13 +26,15 @@ export function Encabezado({ titulo, subtitulo, accion }: { titulo: string; subt
 
 const ESTILO_ESTADO: Record<EstadoReserva, string> = {
   aprobada: 'bg-verde-bg text-verde-text',
-  pendiente: 'bg-rosa-bg text-rosa-text',
-  rechazada: 'bg-slate-200 text-slate-600',
+  pendiente: 'bg-amarillo-bg text-amarillo-text',
+  rechazada: 'bg-rosa-bg text-rosa-text',
+  cancelada: 'bg-slate-100 text-slate-500 line-through',
 };
 const TEXTO_ESTADO: Record<EstadoReserva, string> = {
   aprobada: 'Aprobada',
   pendiente: 'Pendiente',
   rechazada: 'Rechazada',
+  cancelada: 'Cancelada',
 };
 
 export function Pastilla({ estado }: { estado: EstadoReserva }) {
@@ -86,6 +89,75 @@ export function Toast({ mensaje }: { mensaje: string | null }) {
       }`}
     >
       <div className="rounded-xl bg-lasalle-navy px-5 py-3 text-sm text-white shadow-2xl">{mensaje}</div>
+    </div>
+  );
+}
+
+/** Ventana "¿Estás seguro?" con el diseño del sistema (reemplaza a window.confirm). */
+export function Confirmar({
+  abierto,
+  titulo,
+  mensaje,
+  textoConfirmar = 'Sí, continuar',
+  textoVolver = 'Volver',
+  peligro = false,
+  cargando = false,
+  onConfirmar,
+  onCerrar,
+}: {
+  abierto: boolean;
+  titulo: string;
+  mensaje: ReactNode;
+  textoConfirmar?: string;
+  textoVolver?: string;
+  peligro?: boolean;
+  cargando?: boolean;
+  onConfirmar: () => void;
+  onCerrar: () => void;
+}) {
+  useEffect(() => {
+    if (!abierto) return;
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && !cargando && onCerrar();
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [abierto, cargando, onCerrar]);
+
+  if (!abierto) return null;
+  const Icono = peligro ? AlertTriangle : HelpCircle;
+
+  return (
+    <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmar-titulo">
+      <div className="absolute inset-0 bg-lasalle-navy/40 backdrop-blur-[2px]" onClick={() => !cargando && onCerrar()} />
+      <div className="card animar-entrada relative w-full max-w-md overflow-hidden">
+        <div className="h-1 bg-lasalle-blue" />
+        <div className="flex gap-4 p-6">
+          <div
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${
+              peligro ? 'bg-rosa-bg/60 text-rosa-text' : 'bg-lasalle-sky text-lasalle-blue'
+            }`}
+          >
+            <Icono className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 id="confirmar-titulo" className="text-lg font-bold text-lasalle-navy">
+              {titulo}
+            </h3>
+            <div className="mt-1.5 text-sm text-slate-600">{mensaje}</div>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-lasalle-line bg-fondo px-6 py-4">
+          <button className="btn-ghost" onClick={onCerrar} disabled={cargando} autoFocus>
+            {textoVolver}
+          </button>
+          <button
+            className={peligro ? 'btn bg-rosa-text text-white hover:bg-[#962f25]' : 'btn-navy'}
+            onClick={onConfirmar}
+            disabled={cargando}
+          >
+            {cargando ? 'Procesando…' : textoConfirmar}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

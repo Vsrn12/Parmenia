@@ -4,17 +4,18 @@ import { Encabezado, Pastilla, TituloSeccion } from '../components/ui';
 import { espacioPorId } from '../data';
 import { fechaLarga, hoyISO, sumarDias } from '../lib/fechas';
 import { porHora } from '../lib/reglas';
-import type { EspacioId, Reserva } from '../types';
+import type { Borrador, EspacioId, Reserva } from '../types';
 
 interface Props {
   reservas: Reserva[];
+  borradores: Borrador[];
   fecha: string;
   onFecha: (f: string) => void;
   onSolicitar: (id: EspacioId) => void;
 }
 
-export default function Disponibilidad({ reservas, fecha, onFecha, onSolicitar }: Props) {
-  const delDia = reservas.filter((r) => r.fecha === fecha && r.estado !== 'rechazada').sort(porHora);
+export default function Disponibilidad({ reservas, borradores, fecha, onFecha, onSolicitar }: Props) {
+  const delDia = reservas.filter((r) => r.fecha === fecha && (r.estado === 'aprobada' || r.estado === 'pendiente')).sort(porHora);
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoyISO(), i));
 
   return (
@@ -51,7 +52,7 @@ export default function Disponibilidad({ reservas, fecha, onFecha, onSolicitar }
       </div>
 
       <TituloSeccion>{fechaLarga(fecha)}</TituloSeccion>
-      <Timeline reservas={reservas} fecha={fecha} onElegirEspacio={onSolicitar} />
+      <Timeline reservas={reservas} borradores={borradores} fecha={fecha} onElegirEspacio={onSolicitar} />
 
       <TituloSeccion>Reservas del día</TituloSeccion>
       {delDia.length === 0 ? (

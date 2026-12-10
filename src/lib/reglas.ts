@@ -19,7 +19,7 @@ export function cruces(
   nueva: Pick<Reserva, 'espacioId' | 'fecha' | 'inicio' | 'fin'> & { id?: string },
   reservas: Reserva[],
 ) {
-  const activas = reservas.filter((r) => r.id !== nueva.id && r.estado !== 'rechazada' && seCruzan(nueva, r));
+  const activas = reservas.filter((r) => r.id !== nueva.id && (r.estado === 'aprobada' || r.estado === 'pendiente') && seCruzan(nueva, r));
   return {
     conAprobadas: activas.filter((r) => r.estado === 'aprobada'),
     conPendientes: activas.filter((r) => r.estado === 'pendiente'),

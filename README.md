@@ -1,29 +1,38 @@
 # Parmenia · Reserva de Espacios — Prototipo
 
+> **Ya tiene backend:** API NestJS + PostgreSQL, login con cuentas @ulasalle.edu.pe, roles, correos con QR y reportes.
+> Cómo instalarlo y arrancarlo: [INSTALACION.md](INSTALACION.md).
+
 Prototipo web, responsivo y con vistas 3D, para digitalizar la reserva de los espacios de eventos de la
 **Universidad La Salle (Arequipa)**. Es la propuesta para el **Parmenia Open Challenge 2026**.
 
-> Estado: **prototipo visual navegable**. Los datos son de ejemplo y viven en memoria (se reinician al recargar).
-> Todavía no tiene backend, login ni correos. Ver [Hoja de ruta](#hoja-de-ruta).
+> Estado: **funcional**. Front (React + Vite) y API (NestJS + PostgreSQL) con login institucional, roles,
+> tiempo real, correos con QR de asistencia, reportes y exportación a Excel.
 
 ---
 
 ## Cómo ejecutarlo
 
-Requisitos: **Node.js 18 o superior**.
+Requisitos: **Node.js 20.19 o superior**, **pnpm 10 o superior** (`npm install -g pnpm@latest`) y **PostgreSQL**.
+Guía completa (base de datos, `.env`, Google, correos, despliegue): [INSTALACION.md](INSTALACION.md).
 
 ```bash
-npm install
-npm run dev        # abre http://localhost:5173
+pnpm install
+cp server/.env.example server/.env   # y completa DB_PASSWORD, JWT_SECRET...
+pnpm db:setup                        # crea la base de datos (pnpm db:demo: con reservas de ejemplo)
+pnpm dev:api                         # terminal 1: API en http://localhost:3000/api
+pnpm dev                             # terminal 2: front en http://localhost:5180
 ```
+
+Versión de producción (un solo servicio en http://localhost:3000): `pnpm build:prod` y luego `pnpm start`.
 
 Otros comandos:
 
 | Comando | Qué hace |
 |---|---|
-| `npm run build` | Revisa los tipos y genera `dist/` para producción |
-| `npm run preview` | Sirve la versión de producción en local |
-| `npm run typecheck` | Solo revisa los tipos de TypeScript |
+| `pnpm build` | Revisa los tipos y genera `dist/` para producción |
+| `pnpm preview` | Sirve la versión de producción en local |
+| `pnpm typecheck` | Solo revisa los tipos de TypeScript |
 
 ---
 

@@ -15,6 +15,7 @@ export default {
         tinta: '#1E3A52',
         rosa: { bg: '#F8B4B4', text: '#B03A2E' },
         verde: { bg: '#C8F7A6', text: '#2E7D32' },
+        amarillo: { bg: '#FDE9A8', text: '#8A5A00' },
         celeste: { bg: '#BDE7FA', text: '#1B4A6B' },
       },
       fontFamily: {
